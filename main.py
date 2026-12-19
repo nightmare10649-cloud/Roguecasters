@@ -151,8 +151,8 @@ def update_fireballs(scr, attr=0):
 
   projectiles[:] = active
 
-def update_projectiles(scr, attr=0):
-  update_fireballs(scr,attr)
+def update_projectiles(scr, attr=[]):
+  update_fireballs(scr,attr["pyrocast"])
 
 def main(scr):
   global ticks, player, current_room
@@ -163,14 +163,14 @@ def main(scr):
     curses.start_color()
     curses.use_default_colors()
 
-    curses.init_pair(1, curses.COLOR_RED, -1)
-    curses.init_pair(2, curses.COLOR_YELLOW , -1)
+    curses.init_pair(1, curses.COLOR_BLUE, -1)
+    curses.init_pair(2, curses.COLOR_RED , -1)
 
-    red_attr = curses.color_pair(1)
-    yellow_attr = curses.color_pair(2)
+    blue_attr = curses.color_pair(1)
+    red_attr = curses.color_pair(2)
   else:
+    blue_attr = 0
     red_attr = 0
-    yellow_attr = 0
 
   counter = 0
   key = ""
@@ -214,9 +214,9 @@ def main(scr):
       player["cooldown"] -= 1
 
     pdraw(start_y, start_x, current_room, scr)
-    draw(player["pos"][1], player["pos"][0], "@", scr, red_attr)
+    draw(player["pos"][1], player["pos"][0], "@", scr, blue_attr)
     move(key, scr, direction_facing)
-    update_projectiles(scr, yellow_attr)
+    update_projectiles(scr, {"pyrocast":red_attr})
 
     cd_text = "READY" if player["cooldown"] == 0 else f"CD: {player['cooldown']}"
     draw(start_y + rows + 1, 0, f"{'=' * (cols * 2)} {ticks}", scr)
