@@ -1,3 +1,13 @@
+#Basic commands:
+
+#Makign updates: 
+# 1. git add .
+# 2. git commit -m "whatever update name is"
+# 3. git push
+
+# Undoing latest commit and code
+# 1. git reset --hard HEAD~1
+
 import curses
 import time
 import random
@@ -38,7 +48,6 @@ def move(key, scr=None, dir=None):
   key = key.lower()
   x, y = player["pos"]
   if key == " ":
-    draw(0, 0, "SPACE HAS BEEEN PRESSSEDDD", scr)
     attack(dir)
     return
   if key == "w":
@@ -66,7 +75,7 @@ def gen_room(rows, cols):
     row[0] = walls
     row[-1] = walls
     
-  room[0][cols // 2] = "X"
+  room[0][cols // 2] = structure_types["exits"]["close"]
   return room
 
 
@@ -128,14 +137,16 @@ def attack(dir):
     player["cooldown"] = player["max_cooldown"]
 
 
-def update_fireballs(scr, attr=0):
-  active = []
+  
 
+def update_projectiles(scr, attr=[]):
+  active = []
+  
   for p in projectiles:
 
-    
+     
     dx, dy = p["x"], p["y"]
-
+  
     if p["dir"] == "w":
       dy -= 1
     elif p["dir"] == "s":
@@ -144,15 +155,14 @@ def update_fireballs(scr, attr=0):
       dx -= 2
     elif p["dir"] == "d":
       dx += 2
-    draw(p["y"], p["x"], p["symbol"], scr, attr)
+    if p["symbol"] == structure_types["attacks"]["pyrocast"]:
+      draw(p["y"], p["x"], p["symbol"], scr, attr["pyrocast"])
+
     if not check_collision(dx, dy):
       p["x"], p["y"] = dx, dy
       active.append(p)
-
-  projectiles[:] = active
-
-def update_projectiles(scr, attr=[]):
-  update_fireballs(scr,attr["pyrocast"])
+  
+    projectiles[:] = active
 
 def main(scr):
   global ticks, player, current_room
@@ -163,14 +173,14 @@ def main(scr):
     curses.start_color()
     curses.use_default_colors()
 
-    curses.init_pair(1, curses.COLOR_BLUE, -1)
-    curses.init_pair(2, curses.COLOR_RED , -1)
+    curses.init_pair(1, curses.COLOR_RED, -1)
+    curses.init_pair(2, curses.COLOR_YELLOW , -1)
 
-    blue_attr = curses.color_pair(1)
-    red_attr = curses.color_pair(2)
+    red_attr = curses.color_pair(1)
+    yellow_attr = curses.color_pair(2)
   else:
-    blue_attr = 0
     red_attr = 0
+    yellow_attr = 0
 
   counter = 0
   key = ""
@@ -214,9 +224,11 @@ def main(scr):
       player["cooldown"] -= 1
 
     pdraw(start_y, start_x, current_room, scr)
-    draw(player["pos"][1], player["pos"][0], "@", scr, blue_attr)
+    draw(player["pos"][1], player["pos"][0], "@", scr, red_attr)
     move(key, scr, direction_facing)
-    update_projectiles(scr, {"pyrocast":red_attr})
+    update_projectiles(scr, {
+      "pyrocast":yellow_attr
+    })
 
     cd_text = "READY" if player["cooldown"] == 0 else f"CD: {player['cooldown']}"
     draw(start_y + rows + 1, 0, f"{'=' * (cols * 2)} {ticks}", scr)
