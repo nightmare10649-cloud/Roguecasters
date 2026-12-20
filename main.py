@@ -10,7 +10,7 @@ player = {
     "player": "@",
     "abilities": ["pyrocast"],
     "cooldown": 0,
-    "max_cooldown": 1
+    "max_cooldown": 5
 }
 
 structure_types = {
