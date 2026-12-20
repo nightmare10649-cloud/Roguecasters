@@ -496,3 +496,4 @@ def main(scr):
 
 
 curses.wrapper(main)
+ 
