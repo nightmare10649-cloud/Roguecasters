@@ -16,29 +16,29 @@ player = {
 }
 
 abilities = {
-    "PYROCAST": {"symbol": "+", "cd": 4, "dmg": 1, "speed": 1, "pierce": False},
-    "FROSTBITE": {"symbol": "*", "cd": 5, "dmg": 1, "speed": 1, "pierce": True},
+    "PYROCAST": {"symbol": "+", "cd": 3, "dmg": 1, "speed": 1, "pierce": False},
+    "FROSTBITE": {"symbol": "*", "cd": 5, "dmg": 2, "speed": 1, "pierce": True},
     "ORTHONAGAL BLAST": {
         "symbol": "o",
         "cd": 7,
-        "dmg": 1,
+        "dmg": 2,
         "speed": 1,
         "pierce": False,
     },
-    "PIERCE": {"symbol": "-", "cd": 5, "dmg": 2, "speed": 2, "pierce": False},
+    "VOID BULLET": {"symbol": "-", "cd": 8, "dmg": 5, "speed": 2, "pierce": False},
     "TRIPLE EMBERS": {
         "symbol": "~",
         "cd": 6,
         "dmg": 1,
-        "speed": 1,
+        "speed": 2,
         "pierce": False,
     },
-    "THUNDER SMASH": {
+    "THUNDER PIERCE": {
         "symbol": "^",
         "cd": 8,
-        "dmg": 3,
+        "dmg": 5,
         "speed": 1,
-        "pierce": False,
+        "pierce": True,
     },
 }
 
@@ -83,10 +83,10 @@ def is_enemy_at(x, y):
 
 
 def room_size():
-    rows = random.randint(9, 13)
+    rows = random.randint(11, 15)
     if rows % 2 == 0:
         rows += 1
-    cols = random.randint(17, 27)
+    cols = random.randint(23, 35)
     if cols % 2 == 0:
         cols += 1
     return rows, cols
@@ -125,7 +125,7 @@ def setup_room():
             break
 
     enemy_count = min(1 + (rooms_completed // 2), 6)
-    enemy_hp = 2 + (rooms_completed // 2)
+    enemy_hp = 4 + (rooms_completed // 2)
 
     for _ in range(enemy_count):
         while True:
@@ -210,7 +210,7 @@ def move(key, dir_facing):
             open_chest(gx, gy)
         elif tile == structure_types["exits"]["open"]:
             rooms_completed += 1
-            status_msg = f"Room {rooms_completed} cleared! Enemies grow stronger..."
+            status_msg = f"All enemies in Room {rooms_completed} killed."
             return setup_room()
     return None
 
@@ -219,8 +219,9 @@ def spawn_projectile(x, y, direction, ability):
     if not check_collision(x, y):
         data = abilities[ability]
         sym = data["symbol"]
-        if ability == "voidlance" and direction in ("w", "s"):
+        if ability == "VOID BULLET" and direction in ("w", "s"):
             sym = "|"
+        
         projectiles.append({
             "x": x,
             "y": y,
@@ -246,7 +247,7 @@ def attack(direction):
     if ability == "ORTHONAGAL BLAST":
         for d, (ox, oy) in offsets.items():
             spawn_projectile(px + ox, py + oy, d, ability)
-    elif ability == "TRIPLE EMBER":
+    elif ability == "TRIPLE EMBERS":
         spawn_projectile(px + dx, py + dy, direction, ability)
         if direction in ("w", "s"):
             spawn_projectile(px + dx - 2, py + dy, direction, ability)
@@ -312,8 +313,8 @@ def update_enemies(scr, magenta_attr, red_attr):
             e["telegraph_timer"] -= 1
             if e["telegraph_timer"] <= 0:
                 if [tx, ty] == player["pos"]:
-                    player["hp"] -= 1
-                    status_msg = "Hit by enemy attack! -1 HP!"
+                    player["hp"] -= 2
+                    status_msg = "Hit by enemy attack! -2 HP!"
                 e["telegraph"] = None
                 e["move_cd"] = 4
             else:
