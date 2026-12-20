@@ -470,7 +470,7 @@ def main(scr):
         draw(
             hud_y,
             0,
-            f"Rooms: {rooms_completed} | HP: {player['hp']}/{player['max_hp']} | Enemies: {len(enemies)}",
+            f"Room: {rooms_completed+1} | HP: {player['hp']}/{player['max_hp']} | Enemies: {len(enemies)}",
             scr,
         )
         draw(
