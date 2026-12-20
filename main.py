@@ -1,3 +1,4 @@
+
 import curses
 import random
 import time
@@ -17,7 +18,7 @@ player = {
 
 abilities = {
     "PYROCAST": {"symbol": "+", "cd": 3, "dmg": 1, "speed": 1, "pierce": False},
-    "FROSTBITE": {"symbol": "*", "cd": 5, "dmg": 2, "speed": 1, "pierce": True},
+    "FROSTBITE": {"symbol": "*", "cd": 7, "dmg": 3, "speed": 1, "pierce": True},
     "ORTHONAGAL BLAST": {
         "symbol": "o",
         "cd": 7,
@@ -28,16 +29,16 @@ abilities = {
     "VOID BULLET": {"symbol": "-", "cd": 8, "dmg": 5, "speed": 2, "pierce": False},
     "TRIPLE EMBERS": {
         "symbol": "~",
-        "cd": 6,
-        "dmg": 1,
+        "cd": 5,
+        "dmg": 2,
         "speed": 2,
-        "pierce": False,
+        "pierce": True,
     },
     "THUNDER PIERCE": {
         "symbol": "^",
-        "cd": 8,
+        "cd": 10,
         "dmg": 5,
-        "speed": 1,
+        "speed": 2,
         "pierce": True,
     },
 }
@@ -53,7 +54,7 @@ structure_types = {
 current_room = None
 projectiles = []
 enemies = []
-rooms_completed = 0
+rooms_completed = 5
 pending_spell = None
 status_msg = "Kill da enemies."
 
@@ -162,8 +163,9 @@ def open_chest(gx, gy):
     offered = random.choice(other_spells)
     pending_spell = offered
     info = abilities[offered]
+    scaled_dmg = info["dmg"] + (rooms_completed // 2)
     status_msg = (
-        f"Chest: {offered.upper()} (DMG:{info['dmg']} CD:{info['cd']})? "
+        f"Chest: {offered.upper()} (DMG:{scaled_dmg} CD:{info['cd']})? "
         f"Replace {player['current_ability'].upper()}? [Y/N]"
     )
 
@@ -171,11 +173,12 @@ def open_chest(gx, gy):
 def handle_spell_prompt(key):
     global pending_spell, status_msg
     k = key.lower()
+
     if k == "y":
         player["current_ability"] = pending_spell
         player["abilities"] = [pending_spell]
         player["cooldown"] = 0
-        status_msg = f"New spell equiped: {pending_spell.upper()}!"
+        status_msg = f"New spell equipped: {pending_spell.upper()}!"
         pending_spell = None
     elif k == "n":
         status_msg = f"Kept {player['current_ability'].upper()}."
@@ -221,13 +224,13 @@ def spawn_projectile(x, y, direction, ability):
         sym = data["symbol"]
         if ability == "VOID BULLET" and direction in ("w", "s"):
             sym = "|"
-        
+
         projectiles.append({
             "x": x,
             "y": y,
             "dir": direction,
             "symbol": sym,
-            "dmg": data["dmg"],
+            "dmg": data["dmg"] + (rooms_completed // 2),
             "speed": data["speed"],
             "pierce": data["pierce"],
             "hit_ids": set(),
@@ -430,8 +433,9 @@ def main(scr):
             if key.lower() == "r":
                 rooms_completed = 0
                 player["hp"] = player["max_hp"]
-                player["abilities"] = ["pyrocast"]
-                player["current_ability"] = "pyrocast"
+                player["abilities"] = ["PYROCAST"]
+                player["current_ability"] = "PYROCAST"
+                player["cooldown"] = 0
                 pending_spell = None
                 status_msg = "New run started!"
                 rows, cols = setup_room()
@@ -467,10 +471,12 @@ def main(scr):
             "READY" if player["cooldown"] == 0 else f"CD:{player['cooldown']}"
         )
         spell = player["current_ability"].upper()
+        scaled_dmg = abilities[player["current_ability"]]["dmg"] + (rooms_completed // 2)
+
         draw(
             hud_y,
             0,
-            f"Room: {rooms_completed+1} | HP: {player['hp']}/{player['max_hp']} | Enemies: {len(enemies)}",
+            f"Room: {rooms_completed+1} | HP: {player['hp']}/{player['max_hp']} | Dmg: {scaled_dmg} | Enemies: {len(enemies)}",
             scr,
         )
         draw(
