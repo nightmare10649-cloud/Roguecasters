@@ -10,30 +10,30 @@ player = {
     "hp": 5,
     "max_hp": 5,
     "player": "@",
-    "abilities": ["pyrocast"],
-    "current_ability": "pyrocast",
+    "abilities": ["PYROCAST"],
+    "current_ability": "PYROCAST",
     "cooldown": 0,
 }
 
-abilities  = {
-    "pyrocast": {"symbol": "+", "cd": 4, "dmg": 1, "speed": 1, "pierce": False},
-    "frostbolt": {"symbol": "*", "cd": 5, "dmg": 1, "speed": 1, "pierce": True},
-    "arcaneblast": {
+abilities = {
+    "PYROCAST": {"symbol": "+", "cd": 4, "dmg": 1, "speed": 1, "pierce": False},
+    "FROSTBITE": {"symbol": "*", "cd": 5, "dmg": 1, "speed": 1, "pierce": True},
+    "ORTHONAGAL BLAST": {
         "symbol": "o",
         "cd": 7,
         "dmg": 1,
         "speed": 1,
         "pierce": False,
     },
-    "voidlance": {"symbol": "-", "cd": 5, "dmg": 2, "speed": 2, "pierce": False},
-    "embervolley": {
+    "PIERCE": {"symbol": "-", "cd": 5, "dmg": 2, "speed": 2, "pierce": False},
+    "TRIPLE EMBERS": {
         "symbol": "~",
         "cd": 6,
         "dmg": 1,
         "speed": 1,
         "pierce": False,
     },
-    "thunderstrike": {
+    "THUNDER SMASH": {
         "symbol": "^",
         "cd": 8,
         "dmg": 3,
@@ -47,14 +47,15 @@ structure_types = {
     "exits": {"close": "X", "open": "O"},
     "walkables": [".", "O", "="],
     "chests": ["="],
-    "attacks": {symbol: sumbol2["symbol"] for symbol, sumbol2 in abilities.items()},
+    "attacks": {k: v["symbol"] for k, v in abilities.items()},
 }
 
 current_room = None
 projectiles = []
 enemies = []
 rooms_completed = 0
-status_msg = "Defeat enemies to unlock the exit!"
+pending_spell = None
+status_msg = "Kill da enemies."
 
 
 def get_grid_coords(x, y):
@@ -105,9 +106,10 @@ def gen_room(rows, cols):
 
 
 def setup_room():
-    global current_room, projectiles, enemies, player
+    global current_room, projectiles, enemies, player, pending_spell
     projectiles.clear()
     enemies.clear()
+    pending_spell = None
 
     rows, cols = room_size()
     current_room = gen_room(rows, cols)
@@ -154,17 +156,30 @@ def unlock_exit():
 
 
 def open_chest(gx, gy):
-    global status_msg
+    global status_msg, pending_spell
     current_room[gy][gx] = "."
-    locked = [a for a in abilities if a not in player["abilities"]]
-    if locked:
-        new_spell = random.choice(locked)
-        player["abilities"].append(new_spell)
-        player["current_ability"] = new_spell
-        status_msg = f"Chest opened! Learned & equipped {new_spell.upper()}!"
-    else:
-        player["hp"] = min(player["max_hp"], player["hp"] + 2)
-        status_msg = "Chest opened! All spells owned — Restored 2 HP!"
+    other_spells = [a for a in abilities if a != player["current_ability"]]
+    offered = random.choice(other_spells)
+    pending_spell = offered
+    info = abilities[offered]
+    status_msg = (
+        f"Chest: {offered.upper()} (DMG:{info['dmg']} CD:{info['cd']})? "
+        f"Replace {player['current_ability'].upper()}? [Y/N]"
+    )
+
+
+def handle_spell_prompt(key):
+    global pending_spell, status_msg
+    k = key.lower()
+    if k == "y":
+        player["current_ability"] = pending_spell
+        player["abilities"] = [pending_spell]
+        player["cooldown"] = 0
+        status_msg = f"New spell equiped: {pending_spell.upper()}!"
+        pending_spell = None
+    elif k == "n":
+        status_msg = f"Kept {player['current_ability'].upper()}."
+        pending_spell = None
 
 
 def move(key, dir_facing):
@@ -174,13 +189,6 @@ def move(key, dir_facing):
 
     if key == " ":
         attack(dir_facing)
-        return None
-    if key == "e":
-        idx = player["abilities"].index(player["current_ability"])
-        player["current_ability"] = player["abilities"][
-            (idx + 1) % len(player["abilities"])
-        ]
-        status_msg = f"Switched spell to {player['current_ability'].upper()}"
         return None
 
     if key == "w":
@@ -235,10 +243,10 @@ def attack(direction):
     offsets = {"w": (0, -1), "s": (0, 1), "a": (-2, 0), "d": (2, 0)}
     dx, dy = offsets[direction]
 
-    if ability == "arcaneblast":
+    if ability == "ORTHONAGAL BLAST":
         for d, (ox, oy) in offsets.items():
             spawn_projectile(px + ox, py + oy, d, ability)
-    elif ability == "embervolley":
+    elif ability == "TRIPLE EMBER":
         spawn_projectile(px + dx, py + dy, direction, ability)
         if direction in ("w", "s"):
             spawn_projectile(px + dx - 2, py + dy, direction, ability)
@@ -272,7 +280,7 @@ def update_projectiles(scr, yellow_attr):
                         enemies.remove(e)
                         if not enemies:
                             unlock_exit()
-                            status_msg = "All enemies defeated! Exit unlocked (O)!"
+                            status_msg = "Exit open."
                     if not p["pierce"]:
                         alive = False
                         break
@@ -355,16 +363,21 @@ def draw(y, x, thing, scr, attr=0):
         pass
 
 
-def pdraw(y, x, room, scr):
-    for idx, row in enumerate(room):
-        try:
-            scr.addstr(y + idx, x, " ".join(row))
-        except curses.error:
-            pass
+def pdraw(y, x, room, scr, colors):
+    for r_idx, row in enumerate(room):
+        for c_idx, cell in enumerate(row):
+            attr = 0
+            if cell == structure_types["chests"][0]:
+                attr = colors["yellow"] | curses.A_BOLD
+            elif cell == structure_types["exits"]["open"]:
+                attr = colors["blue"] | curses.A_BOLD
+            elif cell == structure_types["exits"]["close"]:
+                attr = colors["red"] | curses.A_BOLD
+            draw(y + r_idx, x + (c_idx * 2), cell, scr, attr)
 
 
 def main(scr):
-    global ticks, player, rooms_completed, status_msg
+    global ticks, player, rooms_completed, status_msg, pending_spell
     curses.curs_set(0)
     scr.nodelay(True)
 
@@ -374,11 +387,15 @@ def main(scr):
         curses.init_pair(1, curses.COLOR_RED, -1)
         curses.init_pair(2, curses.COLOR_YELLOW, -1)
         curses.init_pair(3, curses.COLOR_MAGENTA, -1)
-        red_attr = curses.color_pair(1)
-        yellow_attr = curses.color_pair(2)
-        magenta_attr = curses.color_pair(3)
+        curses.init_pair(4, curses.COLOR_BLUE, -1)
+        colors = {
+            "red": curses.color_pair(1),
+            "yellow": curses.color_pair(2),
+            "magenta": curses.color_pair(3),
+            "blue": curses.color_pair(4),
+        }
     else:
-        red_attr = yellow_attr = magenta_attr = 0
+        colors = {"red": 0, "yellow": 0, "magenta": 0, "blue": 0}
 
     rows, cols = setup_room()
     start_y, start_x = 1, 2
@@ -390,7 +407,7 @@ def main(scr):
         try:
             key = scr.getkey()
             curses.flushinp()
-            if key.lower() in ("w", "a", "s", "d"):
+            if pending_spell is None and key.lower() in ("w", "a", "s", "d"):
                 direction_facing = key.lower()
         except curses.error:
             pass
@@ -403,9 +420,9 @@ def main(scr):
             draw(
                 2,
                 2,
-                f"GAME OVER! Rooms Completed: {rooms_completed}",
+                f"GAME OVER! Rooms: {rooms_completed}",
                 scr,
-                red_attr,
+                colors["red"],
             )
             draw(4, 2, "Press R to restart or Q to quit.", scr)
             scr.refresh()
@@ -414,23 +431,35 @@ def main(scr):
                 player["hp"] = player["max_hp"]
                 player["abilities"] = ["pyrocast"]
                 player["current_ability"] = "pyrocast"
+                pending_spell = None
                 status_msg = "New run started!"
                 rows, cols = setup_room()
             time.sleep(tick_time)
             continue
 
         scr.erase()
-        if player["cooldown"] > 0:
-            player["cooldown"] -= 1
 
-        new_dims = move(key, direction_facing)
-        if new_dims:
-            rows, cols = new_dims
+        if pending_spell is not None:
+            handle_spell_prompt(key)
+        else:
+            if player["cooldown"] > 0:
+                player["cooldown"] -= 1
+            new_dims = move(key, direction_facing)
+            if new_dims:
+                rows, cols = new_dims
 
-        pdraw(start_y, start_x, current_room, scr)
-        update_projectiles(scr, yellow_attr)
-        update_enemies(scr, magenta_attr, red_attr)
-        draw(player["pos"][1], player["pos"][0], "@", scr, red_attr)
+        pdraw(start_y, start_x, current_room, scr, colors)
+
+        if pending_spell is None:
+            update_projectiles(scr, colors["yellow"])
+            update_enemies(scr, colors["magenta"], colors["red"])
+        else:
+            for p in projectiles:
+                draw(p["y"], p["x"], p["symbol"], scr, colors["yellow"])
+            for e in enemies:
+                draw(e["y"], e["x"], "&", scr, colors["magenta"])
+
+        draw(player["pos"][1], player["pos"][0], "@", scr, colors["red"])
 
         hud_y = start_y + rows + 1
         cd_text = (
@@ -446,10 +475,10 @@ def main(scr):
         draw(
             hud_y + 1,
             0,
-            f"Spell [E to swap]: {spell} ({cd_text}) | SPACE: Cast",
+            f"Spell: {spell} ({cd_text}) | SPACE: Cast",
             scr,
         )
-        draw(hud_y + 2, 0, f"> {status_msg}", scr, yellow_attr)
+        draw(hud_y + 2, 0, f"> {status_msg}", scr, colors["yellow"])
 
         scr.refresh()
         ticks += 1
