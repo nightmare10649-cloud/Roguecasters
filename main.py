@@ -19,7 +19,7 @@ player = {
 abilities = {
     "PYROCAST": {"symbol": "+", "cd": 3, "dmg": 1, "speed": 1, "pierce": False},
     "FROSTBITE": {"symbol": "*", "cd": 5, "dmg": 3, "speed": 1, "pierce": True},
-    "ORTHONAGAL BLAST": {
+    "ORTHOGONAL BLAST BLAST": {
         "symbol": "o",
         "cd": 7,
         "dmg": 2,
@@ -275,7 +275,7 @@ def attack(direction):
     dirs = {"w": (0, -1), "s": (0, 1), "a": (-2, 0), "d": (2, 0)}
     dx, dy = dirs[direction]
 
-    if ability == "ORTHONAGAL BLAST":
+    if ability == "ORTHOGONAL BLAST BLAST":
         for d, (ox, oy) in dirs.items():
             shoot(px + ox, py + oy, d, ability)
     elif ability == "TRIPLE EMBERS":
